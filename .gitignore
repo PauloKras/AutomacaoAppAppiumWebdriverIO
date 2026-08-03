@@ -1,0 +1,48 @@
+# Dependências do Node.js
+node_modules/
+
+# Logs e artefatos de teste
+*.log
+log/
+allure-report/
+allure-results/
+
+# Arquivos de configuração do sistema
+.DS_Store
+Thumbs.db
+
+# Variáveis de ambiente
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Arquivos de cobertura de teste
+coverage/
+
+# WebdriverIO logs
+wdio-debug.log
+
+# APKs (se não forem versionados manualmente)
+*.apk
+*.zip
+
+# npm debug log
+npm-debug.log*
+
+# yarn lock file
+yarn.lock
+
+# IDE files
+.vscode/
+.idea/
+
+# macOS system files
+.DS_Store
+
+# Windows system files
+Thumbs.db
+
+# Appium logs (if not handled by wdio-appium-service)
+appium-debug.log
