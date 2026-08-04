@@ -1,27 +1,29 @@
+image: node:20
+
+stages:
+  - install_dependencies
+  - upload_app
+  - test
+
+cache:
+  paths:
+    - node_modules/
+
+install_dependencies:
+  stage: install_dependencies
+  script:
+    - npm ci
+  artifacts:
+    paths:
+      - node_modules/
+
 upload_app:
   stage: upload_app
-  variables:
-    GDRIVE_APK_ID: "1Vedl2wGFRAxCSbPW87V9G17qPZbzIr7u"
   script:
-    # Baixa o APK do Google Drive (lida com o aviso de arquivo grande do Drive)
-    - >
-      curl -sc /tmp/gdrive_cookies -L
-      "https://drive.google.com/uc?export=download&id=${GDRIVE_APK_ID}" -o /tmp/gdrive_intermediate.html
-    - >
-      CONFIRM_TOKEN=$(grep -o 'confirm=[a-zA-Z0-9_-]*' /tmp/gdrive_intermediate.html | head -1 | cut -d= -f2)
-    - >
-      curl -Lb /tmp/gdrive_cookies
-      "https://drive.google.com/uc?export=download&confirm=${CONFIRM_TOKEN}&id=${GDRIVE_APK_ID}"
-      -o ./android.apk
-
-    # Confirma que o download deu certo (arquivo deve ter dezenas de MB, não KB)
-    - ls -lh ./android.apk
-
-    # Sobe pro BrowserStack
     - >
       curl -u "$BROWSERSTACK_USERNAME:$BROWSERSTACK_ACCESS_KEY"
       -X POST "https://api-cloud.browserstack.com/app-automate/upload"
-      -F "file=@./android.apk"
+      -F "file=@./app/CarrefourApp.apk"
       -o upload_response.json
     - cat upload_response.json
     - node -e "const r=require('./upload_response.json'); require('fs').writeFileSync('app_url.env', 'BROWSERSTACK_APP_URL=' + r.app_url)"
@@ -34,7 +36,7 @@ upload_app:
 test:
   stage: test
   script:
-    - npm run wdio:bstack
+    - npm run wdio
   dependencies:
     - install_dependencies
     - upload_app
