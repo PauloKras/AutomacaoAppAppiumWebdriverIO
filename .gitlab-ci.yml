@@ -1,0 +1,24 @@
+image: node:20
+
+stages:
+  - install_dependencies
+  - test
+
+cache:
+  paths:
+    - node_modules/
+
+install_dependencies:
+  stage: install_dependencies
+  script:
+    - npm ci
+  artifacts:
+    paths:
+      - node_modules/
+
+test:
+  stage: test
+  script:
+    - npm run wdio
+  dependencies:
+    - install_dependencies
