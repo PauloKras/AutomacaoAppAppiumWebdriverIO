@@ -26,7 +26,7 @@ upload_app:
     - pip3 install --break-system-packages --quiet gdown
   script:
     # Baixa o APK do Google Drive usando gdown (lida com o aviso de arquivo grande automaticamente)
-    - gdown --id "${GDRIVE_APK_ID}" -O ./android.apk
+    - gdown "${GDRIVE_APK_ID}" -O ./android.apk
     - ls -lh ./android.apk
 
     # Sobe pro BrowserStack
