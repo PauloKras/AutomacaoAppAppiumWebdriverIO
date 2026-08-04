@@ -19,11 +19,23 @@ install_dependencies:
 
 upload_app:
   stage: upload_app
+  variables:
+    GDRIVE_APK_ID: "1Vedl2wGFRAxCSbPW87V9G17qPZbzIr7u"
   script:
+    - >
+      curl -sc /tmp/gdrive_cookies -L
+      "https://drive.google.com/uc?export=download&id=${GDRIVE_APK_ID}" -o /tmp/gdrive_intermediate.html
+    - >
+      CONFIRM_TOKEN=$(grep -o 'confirm=[a-zA-Z0-9_-]*' /tmp/gdrive_intermediate.html | head -1 | cut -d= -f2)
+    - >
+      curl -Lb /tmp/gdrive_cookies
+      "https://drive.google.com/uc?export=download&confirm=${CONFIRM_TOKEN}&id=${GDRIVE_APK_ID}"
+      -o ./android.apk
+    - ls -lh ./android.apk
     - >
       curl -u "$BROWSERSTACK_USERNAME:$BROWSERSTACK_ACCESS_KEY"
       -X POST "https://api-cloud.browserstack.com/app-automate/upload"
-      -F "file=@./app/CarrefourApp.apk"
+      -F "file=@./android.apk"
       -o upload_response.json
     - cat upload_response.json
     - node -e "const r=require('./upload_response.json'); require('fs').writeFileSync('app_url.env', 'BROWSERSTACK_APP_URL=' + r.app_url)"
@@ -36,7 +48,7 @@ upload_app:
 test:
   stage: test
   script:
-    - npm run wdio
+    - npm run wdio:bstack
   dependencies:
     - install_dependencies
     - upload_app
