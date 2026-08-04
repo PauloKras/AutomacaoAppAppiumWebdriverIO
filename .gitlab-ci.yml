@@ -21,17 +21,15 @@ upload_app:
   stage: upload_app
   variables:
     GDRIVE_APK_ID: "1Vedl2wGFRAxCSbPW87V9G17qPZbzIr7u"
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq python3-pip
+    - pip3 install --break-system-packages --quiet gdown
   script:
-    - >
-      curl -sc /tmp/gdrive_cookies -L
-      "https://drive.google.com/uc?export=download&id=${GDRIVE_APK_ID}" -o /tmp/gdrive_intermediate.html
-    - >
-      CONFIRM_TOKEN=$(grep -o 'confirm=[a-zA-Z0-9_-]*' /tmp/gdrive_intermediate.html | head -1 | cut -d= -f2)
-    - >
-      curl -Lb /tmp/gdrive_cookies
-      "https://drive.google.com/uc?export=download&confirm=${CONFIRM_TOKEN}&id=${GDRIVE_APK_ID}"
-      -o ./android.apk
+    # Baixa o APK do Google Drive usando gdown (lida com o aviso de arquivo grande automaticamente)
+    - gdown --id "${GDRIVE_APK_ID}" -O ./android.apk
     - ls -lh ./android.apk
+
+    # Sobe pro BrowserStack
     - >
       curl -u "$BROWSERSTACK_USERNAME:$BROWSERSTACK_ACCESS_KEY"
       -X POST "https://api-cloud.browserstack.com/app-automate/upload"
