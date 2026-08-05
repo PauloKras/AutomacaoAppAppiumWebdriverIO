@@ -19,6 +19,7 @@ install_dependencies:
 
 upload_app:
   stage: upload_app
+  when: manual
   variables:
     GDRIVE_APK_ID: "1Vedl2wGFRAxCSbPW87V9G17qPZbzIr7u"
   before_script:

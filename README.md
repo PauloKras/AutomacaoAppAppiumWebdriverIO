@@ -56,6 +56,60 @@ Para executar os testes, siga os passos abaixo:
     npm run wdio
     ```
 
+## Configuração da Pipeline e Execução no Browserstack
+
+Este projeto foi configurado para rodar em pipeline, utilizando o Browserstack para execução de testes em nuvem.
+
+*   **Configuração do Browserstack:**
+    1.  Crie uma conta no Browserstack e obtenha suas credenciais (usuário e chave de acesso).
+    2.  Configure as variáveis de ambiente `BROWSERSTACK_USERNAME` e `BROWSERSTACK_ACCESS_KEY` no seu ambiente de CI/CD (por exemplo, no GitLab CI/CD ou GitHub Actions).
+    3.  O arquivo [`wdio.bstack.conf.js`](wdio.bstack.conf.js) contém a configuração específica para o Browserstack. Certifique-se de que as capacidades desejadas estejam configuradas corretamente neste arquivo.
+
+*   **Configuração do APK no Drive:**
+    1.  O APK do aplicativo a ser testado deve ser hospedado em um local acessível pela pipeline, como um Google Drive compartilhado, AWS S3 ou outro serviço de armazenamento de arquivos.
+    2.  A URL pública do APK deve ser fornecida na configuração do Browserstack ou como uma variável de ambiente na pipeline, para que o Browserstack possa fazer o download e instalar o aplicativo no dispositivo virtual.
+    3.  No nosso exemplo, a `app` capacidade no `wdio.bstack.conf.js` apontaria para essa URL.
+
+## Modos de Execução Local
+
+Você pode executar os testes de diferentes maneiras localmente:
+
+*   **Executar todos os testes:**
+    ```bash
+    npx wdio run wdio.conf.js
+    ```
+*   **Executar uma suíte específica (ex: login):**
+    ```bash
+    npx wdio run wdio.conf.js --suite login
+    ```
+*   **Executar com Browserstack configurado (localmente) para uma suíte específica:**
+    ```bash
+    npx wdio run ./wdio.bstack.conf.js --suite login
+    ```
+
+## Configuração da Pipeline para Execução Manual
+
+A pipeline foi configurada para execução manual (`when: manual`) para evitar o consumo desnecessário de minutos da conta do Browserstack.
+
+*   Para que a pipeline execute automaticamente a cada commit, você precisará comentar ou remover a linha `when: manual` no arquivo de configuração da pipeline (ex: `.gitlab-ci.yml` ou `.github/workflows/main.yml`).
+
+## Relatórios Allure
+
+Para visualizar os relatórios de execução dos testes, siga os passos abaixo:
+
+*   **Gerar e Servir os Relatórios:**
+    ```bash
+    npx allure serve allure-results
+    ```
+    Este comando abrirá uma interface web com os resultados detalhados dos testes.
+
+*   **Limpar os Resultados Antigos:**
+    Para remover os resultados de execuções anteriores, utilize:
+    ```bash
+    Remove-Item -Path allure-results -Recurse -Force
+    ```
+    (Este comando é para PowerShell. Para Bash/Zsh, use `rm -rf allure-results`)
+
 ## Inspecionando Elementos com Appium Inspector
 
 Para criar e manter seus Page Objects, você precisará inspecionar os elementos da UI do seu aplicativo. Use o **Appium Inspector** para isso:
@@ -80,6 +134,24 @@ Para criar e manter seus Page Objects, você precisará inspecionar os elementos
 *   **Page Object Model (POM)**: A arquitetura do projeto segue o POM, separando a lógica de interação com a UI dos scripts de teste, tornando os testes mais legíveis, reutilizáveis e fáceis de manter.
 *   **Seletores Robustos**: Ao usar o Appium Inspector, prefira `resource-id` (para Android) ou `accessibility id` (para iOS) para identificar elementos, pois são mais estáveis do que XPaths complexos.
 *   **Modularização**: Mantenha os Page Objects e os testes pequenos e focados em uma única responsabilidade.
+
+## Arquitetura e Decisões Técnicas
+
+Este projeto foi desenvolvido com o WebdriverIO, uma ferramenta robusta para automação de testes. As decisões técnicas foram guiadas pela necessidade de criar uma estrutura de testes escalável e de fácil manutenção, mesmo com a experiência inicial limitada com a ferramenta.
+
+*   **WebdriverIO**: A escolha do WebdriverIO foi motivada pela sua flexibilidade e a vasta comunidade, que oferece suporte e recursos. Embora a experiência inicial com a ferramenta fosse limitada, a documentação abrangente e exemplos disponíveis facilitaram a curva de aprendizado.
+*   **Appium**: Utilizado como bridge para interagir com aplicativos móveis (Android e iOS). Sua integração com WebdriverIO é bastante direta, permitindo o reuso de testes para diferentes plataformas móveis.
+*   **Page Object Model (POM)**: A adoção do POM desde o início foi uma decisão crítica para garantir a manutenibilidade do projeto. Separar os elementos da UI e as interações em objetos de página distintos torna os testes mais legíveis, reduz a duplicação de código e facilita atualizações quando a UI muda.
+*   **Allure Reporter**: Integrado para gerar relatórios detalhados e visuais das execuções de teste. Isso é crucial para a análise de falhas e para fornecer um panorama claro da saúde dos testes para stakeholders.
+*   **Configurações Separadas (wdio.conf.js e wdio.bstack.conf.js)**: Manter arquivos de configuração separados para execução local e em nuvem (Browserstack) permite uma gestão mais eficiente dos ambientes, sem poluir a configuração principal com detalhes específicos de cada provedor.
+
+## Testes Criados
+
+Os seguintes testes foram desenvolvidos como parte deste projeto:
+
+*   [`login.e2e.js`](test/specs/login.e2e.js): Testes de funcionalidade de login.
+*   [`form.e2e.js`](test/specs/form.e2e.js): Testes relacionados a interações com formulários.
+*   [`swipe.e2e.js`](test/specs/swipe.e2e.js): Testes para a funcionalidade de "swipe" (deslizar tela).
 
 ## Controle de Versão e CI/CD (GitHub Actions)
 

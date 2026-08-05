@@ -1,6 +1,7 @@
 import 'dotenv/config'
 import { execSync } from 'child_process';
 import fs from 'fs';
+import allureReporter from '@wdio/allure-reporter';
 
 export const config = {
     //
@@ -33,6 +34,9 @@ export const config = {
         ],
         form: [
             './test/specs/form.e2e.js'
+        ],
+        swipe: [
+            './test/specs/swipe.e2e.js'
         ]
     },
     // Patterns to exclude.
@@ -66,13 +70,13 @@ export const config = {
     reporters: ['spec', ['allure', {
         outputDir: 'allure-results',
         disableWebdriverStepsReporting: true,
-        disableWebdriverScreenshotsReporting: true,
+        disableWebdriverScreenshotsReporting: false,
     }]],
 
     // Options to be passed to Mocha.
     mochaOpts: {
         ui: 'bdd',
-        timeout: 60000
+        timeout: 120000
     },
 
     // =====
@@ -157,8 +161,24 @@ export const config = {
      * @param {boolean} result.passed    true if test has passed, otherwise false
      * @param {object}  result.retries   information about spec related retries, e.g. `{ attempts: 0, limit: 0 }`
      */
-    // afterTest: function(test, context, { error, result, duration, passed, retries }) {
-    // },
+    afterTest: async function(test, context, { error, result, duration, passed, retries }) {
+        if (error) {
+            const timestamp = new Date().toISOString().replace(/:/g, ".");
+            const screenshotPath = `./allure-results/screenshot-${test.title}-${timestamp}.png`;
+            await browser.saveScreenshot(screenshotPath);
+            console.log(`Screenshot saved: ${screenshotPath}`);
+
+            // Capture logcat
+            try {
+                const logcatOutput = execSync("adb logcat -d").toString();
+                fs.writeFileSync(`./allure-results/logcat-${test.title}-${timestamp}.txt`, logcatOutput);
+                allureReporter.addAttachment("Logcat Output", logcatOutput, "text/plain");
+                console.log("Logcat captured and attached to Allure report.");
+            } catch (logcatError) {
+                console.error("Failed to capture logcat:", logcatError.message);
+            }
+        }
+    },
 
 
     /**
@@ -201,20 +221,33 @@ export const config = {
      * @param {Array.<Object>} capabilities list of capabilities details
      * @param {<Object>} results object containing test results
      */
-    onComplete: async function(exitCode, config, capabilities, results) {
-        const { default: allure } = await import('allure-commandline');
-        const reportPath = 'allure-report';
-        const resultsPath = 'allure-results';
+   onComplete: async function(exitCode, config, capabilities, results) {
+       const { default: allure } = await import('allure-commandline');
+       const reportPath = 'allure-report';
+       const resultsPath = 'allure-results';
 
-        if (fs.existsSync(resultsPath)) {
-            const generation = allure(['generate', resultsPath, '--clean', '-o', reportPath]);
-            generation.on('exit', function (exitCode) {
-                console.log('Allure report successfully generated');
-            });
-        } else {
-            console.warn('Allure results directory not found. Skipping report generation.');
-        }
-    },
+       if (fs.existsSync(resultsPath)) {
+           // Generate environment.properties
+           const envInfo = capabilities[0]; // Assuming first capability has relevant info
+           let envContent = '';
+           for (const key in envInfo) {
+               if (key.startsWith('appium:')) {
+                   envContent += `${key.replace('appium:', '')}=${envInfo[key]}\n`;
+               } else {
+                   envContent += `${key}=${envInfo[key]}\n`;
+               }
+           }
+           fs.writeFileSync(`${resultsPath}/environment.properties`, envContent);
+           console.log('Environment information saved to allure-results/environment.properties');
+
+           const generation = allure(['generate', resultsPath, '--clean', '-o', reportPath]);
+           generation.on('exit', function (exitCode) {
+               console.log('Allure report successfully generated');
+           });
+       } else {
+           console.warn('Allure results directory not found. Skipping report generation.');
+       }
+   },
     /**
     * Gets executed when a refresh happens.
     * @param {string} oldSessionId session ID of the old session
